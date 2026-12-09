@@ -189,6 +189,7 @@ def main():
 
     corrections = 0
     reviewed = 0
+    changed = 0  # any in-memory mutation of jobs (correction/suppression/review mark) -> must save
 
     for j in flagged:
         job_id = str(j["id"])
@@ -211,6 +212,7 @@ def main():
                 j["salary_qa_reviewed"] = utc_now()
                 j["salary_qa_note"] = f"no archived text to verify; ratio {ratio:.1f}x too extreme to publish as-is"
                 print(f"         suppressed (ratio {ratio:.1f}x, no way to verify)")
+                changed += 1
             continue
 
         # Build prompt
@@ -282,7 +284,11 @@ def main():
         print("[salary_qa] Dry run — no changes written")
         return
 
-    if reviewed > 0:
+    # 2026-12-09: was `if reviewed > 0` — the no-archive suppression branch
+    # never increments `reviewed`, so on nights where that was the only flagged
+    # job the suppression was logged but never written (on #20757 stayed live
+    # at $53k-$880k for 6 nights). Save on any mutation.
+    if reviewed > 0 or changed > 0:
         tmp_path = JOBS_FILE.with_suffix(".json.tmp")
         with tmp_path.open("w") as f:
             json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
