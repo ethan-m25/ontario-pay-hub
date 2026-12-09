@@ -144,6 +144,35 @@ def is_reasonable_correction(orig_min: int, orig_max: int, new_min: int, new_max
     return True
 
 
+# 2026-12-09: LLM "corrections" were sometimes invented from text with no salary
+# at all (e.g. a Workday "service interruption" page -> "$75k-$120k, clearly
+# stated"). A correction is only trusted if both numbers are grounded in the
+# source text. Comparison uses significant digits (trailing zeros stripped) so
+# genuine typo fixes still pass: "$1114,000" grounds 111,400; "$115,0000"
+# grounds 115,000; "$75k" grounds 75,000.
+_SAL_NUM_RE = re.compile(
+    r"\$\s?(\d[\d,]*)(?:\.\d+)?\s*([kK])?"      # $75,000 / $75000.00 / $75k
+    r"|(?<![\d.])(\d{1,3}(?:,\d{3})+)(?:\.\d+)?"  # 75,000 (thousands separator)
+    r"|(?<![\d.])(\d{2,3})\s?[kK]\b"             # 75k
+)
+
+
+def _sig_digits(n) -> str:
+    s = str(int(n)).lstrip("0").rstrip("0")
+    return s or "0"
+
+
+def numbers_grounded_in_text(text: str, *values) -> bool:
+    if not text:
+        return False
+    found = set()
+    for m in _SAL_NUM_RE.finditer(text):
+        raw = (m.group(1) or m.group(3) or m.group(4) or "").replace(",", "")
+        if raw.isdigit():
+            found.add(_sig_digits(raw))
+    return all(_sig_digits(v) in found for v in values if v)
+
+
 def fmt_salary(v: int) -> str:
     return f"${v:,}"
 
@@ -247,7 +276,8 @@ def main():
 
         if (new_min and new_max and
                 (new_min != lo or new_max != hi) and
-                is_reasonable_correction(lo, hi, new_min, new_max)):
+                is_reasonable_correction(lo, hi, new_min, new_max) and
+                numbers_grounded_in_text(text, new_min, new_max)):
 
             print(f"         ✓ CORRECTION: {fmt_salary(lo)}–{fmt_salary(hi)} → "
                   f"{fmt_salary(new_min)}–{fmt_salary(new_max)}")
