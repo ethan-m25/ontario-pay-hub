@@ -1,6 +1,6 @@
 {
   "meta": {
-    "updated": "2026-12-19T08:48:10+00:00",
+    "updated": "2026-12-20T09:00:56+00:00",
     "source": "Ontario Pay Transparency Act 2026 — public job postings",
     "count": 16813,
     "active": 15679,
@@ -18,10 +18,10 @@
     "links_newly_archived": 0,
     "links_unverifiable": 1500,
     "work_modes_synced_from_archive": 13598,
-    "work_modes_changed_from_archive": 15,
+    "work_modes_changed_from_archive": 0,
     "work_modes_preserved_existing_labels": 3247,
     "work_modes_unknown_after_archive_sync": 4899,
-    "work_mode_archive_sync_run": "2026-12-19T08:48:10+00:00",
+    "work_mode_archive_sync_run": "2026-12-20T09:00:56+00:00",
     "work_mode_distribution_active": {
       "remote": 1530,
       "hybrid": 4544,
